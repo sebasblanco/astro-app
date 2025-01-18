@@ -1,0 +1,5 @@
+pandas
+kerykeion
+datetime
+astral
+openpyxl
