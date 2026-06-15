@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro — Today's Sky</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #07070f; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; padding: 40px 24px; }
+a { color: inherit; text-decoration: none; }
+
+header { max-width: 860px; margin: 0 auto 48px; }
+.site-label { font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #475569; margin-bottom: 10px; }
+h1 { font-size: 2.2rem; font-weight: 700; color: #f8fafc; line-height: 1.15; }
+.date { font-size: .9rem; color: #64748b; margin-top: 6px; }
+.phase-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 4px 12px; border-radius: 999px; background: #1e1e30; border: 1px solid #2d2d4a; font-size: .78rem; color: #94a3b8; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; max-width: 860px; margin: 0 auto 64px; }
+.card { background: #0f0f1a; border: 1px solid #1e1e30; border-radius: 14px; padding: 20px; transition: border-color .2s; position: relative; overflow: hidden; }
+.card::before { content: ''; position: absolute; inset: 0; border-radius: 14px; opacity: 0; background: radial-gradient(circle at top left, var(--color) 0%, transparent 60%); transition: opacity .3s; pointer-events: none; }
+.card:hover { border-color: var(--color); }
+.card:hover::before { opacity: .07; }
+.card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.card-emoji { font-size: 1.4rem; line-height: 1; }
+.card-planet { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color); }
+.card-sign { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+.card-zodiac { font-size: .78rem; color: #64748b; margin-bottom: 10px; line-height: 1.4; }
+.card-desc { font-size: .75rem; color: #475569; line-height: 1.5; }
+.card-phase { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; color: #94a3b8; background: #1e1e30; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; }
+
+hr { max-width: 860px; margin: 0 auto 48px; border: none; border-top: 1px solid #1e1e30; }
+
+.form-wrap { max-width: 520px; margin: 0 auto; }
+.form-title { font-size: 1.3rem; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
+.form-sub { font-size: .82rem; color: #475569; margin-bottom: 28px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-row.full { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+label { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #475569; }
+input { background: #0f0f1a; border: 1px solid #1e1e30; border-radius: 8px; padding: 10px 14px; color: #e2e8f0; font-size: .88rem; outline: none; transition: border-color .15s; width: 100%; }
+input:focus { border-color: #a78bfa; }
+input::placeholder { color: #334155; }
+.btn { width: 100%; margin-top: 20px; padding: 13px; border-radius: 10px; border: none; background: #a78bfa; color: #07070f; font-size: .9rem; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; letter-spacing: .02em; }
+.btn:hover { background: #c4b5fd; transform: translateY(-1px); }
+
+@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="site-label">Astro</div>
+  <h1>Today's Sky</h1>
+  <div class="date">{{ date }}</div>
+  <div class="phase-badge">{{ phase_emoji }} {{ phase }}</div>
+</header>
+
+<div class="grid">
+  {% for p in planets %}
+  <div class="card" style="--color: {{ p.color }}">
+    <div class="card-top">
+      <span class="card-emoji">{{ p.emoji }}</span>
+      <span class="card-planet">{{ p.label }}</span>
+    </div>
+    {% if p.phase %}
+    <div class="card-phase">{{ p.phase_emoji }} {{ p.phase }}</div>
+    {% endif %}
+    <div class="card-sign">{{ p.sign }}</div>
+    <div class="card-zodiac">{{ p.zodiac_desc }}</div>
+    <div class="card-desc">{{ p.planet_desc }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<hr>
+
+<div class="form-wrap">
+  <div class="form-title">Your Birth Chart</div>
+  <div class="form-sub">Enter your birth details to generate your natal chart.</div>
+  <form action="/chart" method="POST">
+    <div class="form-row full">
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" name="name" placeholder="Your name" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Year</label>
+        <input type="number" name="year" placeholder="1995" min="1900" max="2025" required>
+      </div>
+      <div class="form-group">
+        <label>Month</label>
+        <input type="number" name="month" placeholder="6" min="1" max="12" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Day</label>
+        <input type="number" name="day" placeholder="15" min="1" max="31" required>
+      </div>
+      <div class="form-group">
+        <label>Hour (24h)</label>
+        <input type="number" name="hour" placeholder="14" min="0" max="23" value="12">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Minute</label>
+        <input type="number" name="minute" placeholder="30" min="0" max="59" value="0">
+      </div>
+      <div class="form-group">
+        <label>Country Code</label>
+        <input type="text" name="country" placeholder="US" maxlength="2" required>
+      </div>
+    </div>
+    <div class="form-row full">
+      <div class="form-group">
+        <label>City of Birth</label>
+        <input type="text" name="city" placeholder="Miami" required>
+      </div>
+    </div>
+    <button class="btn" type="submit">Generate Chart</button>
+  </form>
+</div>
+
+</body>
+</html>
