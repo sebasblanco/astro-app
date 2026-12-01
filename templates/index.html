@@ -1,49 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Astro — Today's Sky</title>
-<style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #07070f; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; padding: 40px 24px; }
-a { color: inherit; text-decoration: none; }
-
-header { max-width: 860px; margin: 0 auto 48px; }
-.site-label { font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #475569; margin-bottom: 10px; }
-h1 { font-size: 2.2rem; font-weight: 700; color: #f8fafc; line-height: 1.15; }
-.date { font-size: .9rem; color: #64748b; margin-top: 6px; }
-.phase-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 4px 12px; border-radius: 999px; background: #1e1e30; border: 1px solid #2d2d4a; font-size: .78rem; color: #94a3b8; }
-
-.grid { display: grid; grid-template-columns: 1fr; gap: 24px; max-width: 520px; margin: 0 auto 64px; }
-.cell { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 4px 10px; }
-.cell-planet { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color); display: flex; align-items: center; gap: 5px; }
-.cell-emoji { font-size: .85rem; filter: grayscale(1) brightness(0.9); }
-.cell-sign { font-size: .88rem; font-weight: 700; color: #f1f5f9; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.cell-desc { font-size: .7rem; color: #64748b; }
-.cell-zodiac { font-size: .7rem; color: #475569; line-height: 1.4; text-align: right; }
-.cell-phase { font-size: .65rem; color: #475569; text-align: right; }
-@media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-
-hr { max-width: 860px; margin: 0 auto 48px; border: none; border-top: 1px solid #1e1e30; }
-
-.form-wrap { max-width: 520px; margin: 0 auto; }
-.form-title { font-size: 1.3rem; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
-.form-sub { font-size: .82rem; color: #475569; margin-bottom: 28px; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.form-row.full { grid-template-columns: 1fr; }
-.form-group { display: flex; flex-direction: column; gap: 5px; }
-label { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #475569; }
-input { background: #0f0f1a; border: 1px solid #1e1e30; border-radius: 8px; padding: 10px 14px; color: #e2e8f0; font-size: .88rem; outline: none; transition: border-color .15s; width: 100%; }
-input:focus { border-color: #a78bfa; }
-input::placeholder { color: #334155; }
-.btn { width: 100%; margin-top: 20px; padding: 13px; border-radius: 10px; border: none; background: #a78bfa; color: #07070f; font-size: .9rem; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; letter-spacing: .02em; }
-.btn:hover { background: #c4b5fd; transform: translateY(-1px); }
-
-@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } }
-</style>
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Astro — Today's Sky{% endblock %}
+{% block content %}
 
 <header>
   <div class="site-label">Astro</div>
@@ -56,7 +13,7 @@ input::placeholder { color: #334155; }
   {% for p in planets %}
   <div class="cell" style="--color: {{ p.color }}">
     <div class="cell-planet">{{ p.label }}</div>
-    <div class="cell-sign"><span class="cell-emoji">{{ p.emoji }}</span>{{ p.sign }}{% if p.phase %}<div class="cell-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}</div>
+    <div class="cell-sign">{{ p.sign }}{% if p.phase %}<div class="cell-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}</div>
     <div class="cell-desc">{{ p.planet_desc }}</div>
     <div class="cell-zodiac">{{ p.zodiac_desc }}</div>
   </div>
@@ -67,53 +24,87 @@ input::placeholder { color: #334155; }
 
 <div class="form-wrap">
   <div class="form-title">Your Birth Chart</div>
-  <div class="form-sub">Enter your birth details to generate your natal chart.</div>
-  <form action="/chart" method="POST">
+  <div class="form-sub">Enter your birth details to generate your natal chart. Name is optional.</div>
+  <form method="POST">
     <div class="form-row full">
       <div class="form-group">
-        <label>Name</label>
-        <input type="text" name="name" placeholder="Your name" required>
+        <label>Name (optional)</label>
+        <input type="text" name="name" placeholder="Your name" value="{{ form_values.get('name', '') }}">
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
         <label>Year</label>
-        <input type="number" name="year" placeholder="1995" min="1900" max="2025" required>
+        <input type="number" name="year" placeholder="1995" min="1900" max="2025" value="{{ form_values.get('year', '') }}" required>
       </div>
       <div class="form-group">
         <label>Month</label>
-        <input type="number" name="month" placeholder="6" min="1" max="12" required>
+        <input type="number" name="month" placeholder="6" min="1" max="12" value="{{ form_values.get('month', '') }}" required>
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
         <label>Day</label>
-        <input type="number" name="day" placeholder="15" min="1" max="31" required>
+        <input type="number" name="day" placeholder="15" min="1" max="31" value="{{ form_values.get('day', '') }}" required>
       </div>
       <div class="form-group">
         <label>Hour (24h)</label>
-        <input type="number" name="hour" placeholder="14" min="0" max="23" value="12">
+        <input type="number" name="hour" placeholder="14" min="0" max="23" value="{{ form_values.get('hour', 12) }}">
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
         <label>Minute</label>
-        <input type="number" name="minute" placeholder="30" min="0" max="59" value="0">
+        <input type="number" name="minute" placeholder="30" min="0" max="59" value="{{ form_values.get('minute', 0) }}">
       </div>
       <div class="form-group">
         <label>Country Code</label>
-        <input type="text" name="country" placeholder="US" maxlength="2" required>
+        <input type="text" name="country" placeholder="US" maxlength="2" value="{{ form_values.get('country', '') }}" required>
       </div>
     </div>
     <div class="form-row full">
       <div class="form-group">
         <label>City of Birth</label>
-        <input type="text" name="city" placeholder="Miami" required>
+        <input type="text" name="city" placeholder="Miami" value="{{ form_values.get('city', '') }}" required>
       </div>
     </div>
     <button class="btn" type="submit">Generate Chart</button>
   </form>
 </div>
 
-</body>
-</html>
+{% if birth_chart %}
+<div class="results">
+  <div class="results-title">{{ birth_chart.possessive_name }} Chart</div>
+  <div class="results-sub">Born {{ birth_chart.birthdate }}</div>
+  <div class="columns">
+    <div>
+      <div class="column-label">{{ birth_chart.possessive_name }} Birth Chart</div>
+      <div class="grid narrow">
+        {% for p in birth_chart.natal_planets %}
+        <div class="cell" style="--color: {{ p.color }}">
+          <div class="cell-planet">{{ p.label }}</div>
+          <div class="cell-sign">{{ p.sign }}{% if p.house %}<div class="cell-house">{{ p.house }} House</div>{% endif %}</div>
+          <div class="cell-desc">{{ p.planet_desc }}</div>
+          <div class="cell-zodiac">{{ p.zodiac_desc }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <div class="column-label">Today, In {{ birth_chart.possessive_name }} Houses</div>
+      <div class="grid narrow">
+        {% for p in birth_chart.transit_planets %}
+        <div class="cell" style="--color: {{ p.color }}">
+          <div class="cell-planet">{{ p.label }}</div>
+          <div class="cell-sign">{{ p.sign }}{% if p.house %}<div class="cell-house">{{ p.house }} House</div>{% endif %}</div>
+          <div class="cell-desc">{{ p.planet_desc }}</div>
+          <div class="cell-zodiac">transiting now</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
