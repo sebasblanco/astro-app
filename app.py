@@ -1,12 +1,17 @@
 import os
+from datetime import timedelta
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for, session
 import kerykeion as ky
 import datetime as dt
 import pandas as pd
 from astral import moon
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-insecure-key-change-in-production')
+# Remembering a birth chart is the whole point of the "remembered chart" card,
+# so the session needs to actually outlive a browser-close, not just a visit.
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 zodiacs = pd.read_excel(os.path.join(BASE_DIR, 'src/data/zodiacsInfo.xlsx'))
@@ -53,6 +58,32 @@ HOUSE_NAME_TO_ORDINAL = dict(zip(
     HOUSE_ORDINALS,
 ))
 
+# Elements aren't a column in the spreadsheet (it's organized by house/sign/planet
+# rows), so this one mapping is the only bit of new reference content added here —
+# standard, fixed astrological groupings, not derived data.
+SIGN_ELEMENTS = {
+    'Aries': 'Fire', 'Leo': 'Fire', 'Sagittarius': 'Fire',
+    'Taurus': 'Earth', 'Virgo': 'Earth', 'Capricorn': 'Earth',
+    'Gemini': 'Air', 'Libra': 'Air', 'Aquarius': 'Air',
+    'Cancer': 'Water', 'Scorpio': 'Water', 'Pisces': 'Water',
+}
+ELEMENT_DESC = {
+    'Fire':  'Passionate, Active',
+    'Earth': 'Practical, Grounded',
+    'Air':   'Intellectual, Social',
+    'Water': 'Emotional, Intuitive',
+}
+ELEMENT_ORDER = ['Fire', 'Earth', 'Air', 'Water']
+
+GUIDE_INTRO = (
+    "Astrology builds from four elements — Fire, Earth, Air, Water — each representing "
+    "a core kind of energy. Every sign belongs to one element, and every sign has a ruling "
+    "planet that colors how that energy shows up, plus a house that marks where in life it "
+    "tends to play out."
+)
+
+REMEMBERED_FIELDS = ['name', 'year', 'month', 'day', 'hour', 'minute', 'city', 'country']
+
 
 def moon_phase(date):
     phase = moon.phase(date)
@@ -95,14 +126,12 @@ def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
         sign       = planet.sign
         zodiac_row = zodiacs[zodiacs['zodiac'].str.startswith(sign[:3])]
         full_sign   = zodiac_row['zodiac'].iloc[0] if len(zodiac_row) else sign
-        zodiac_desc = zodiac_row.iloc[0, 1] if len(zodiac_row) else sign
         planet_desc = PLANET_DESC.get(name, '')
         phase_name, phase_emoji = moon_phase(date) if name == 'moon' else ('', '')
         entry = {
             'key':         name,
             'label':       name.capitalize(),
             'sign':        full_sign,
-            'zodiac_desc': zodiac_desc,
             'planet_desc': planet_desc,
             'color':       PLANET_COLORS[name],
             'phase':       phase_name,
@@ -116,6 +145,22 @@ def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
     return planets
 
 
+def build_birth_chart(today, now, name, year, month, day, hour, minute, city, country):
+    birthdate = dt.datetime(year, month, day, hour, minute)
+    subject   = ky.AstrologicalSubject(name or 'Subject', year, month, day, hour, minute, city, country)
+
+    natal_planets = get_chart_data(subject, birthdate, house_mode='own')
+    cusps = house_cusps(subject)
+    transit_planets = get_chart_data(today, now, house_mode='natal_cusps', natal_cusps=cusps)
+
+    return {
+        'possessive_name': f"{name}'s" if name else 'Your',
+        'birthdate': birthdate.strftime('%B %d, %Y'),
+        'natal_planets': natal_planets,
+        'transit_planets': transit_planets,
+    }
+
+
 @app.route('/', methods=['GET', 'POST'])
 def index():
     now    = dt.datetime.today()
@@ -126,6 +171,7 @@ def index():
 
     birth_chart = None
     form_values = {}
+    remembered = None
 
     if request.method == 'POST':
         form_values = request.form.to_dict()
@@ -138,19 +184,19 @@ def index():
         city    = request.form['city']
         country = request.form['country']
 
-        birthdate = dt.datetime(year, month, day, hour, minute)
-        subject   = ky.AstrologicalSubject(name or 'Subject', year, month, day, hour, minute, city, country)
+        birth_chart = build_birth_chart(today, now, name, year, month, day, hour, minute, city, country)
 
-        natal_planets = get_chart_data(subject, birthdate, house_mode='own')
-        cusps = house_cusps(subject)
-        transit_planets = get_chart_data(today, now, house_mode='natal_cusps', natal_cusps=cusps)
-
-        birth_chart = {
-            'possessive_name': f"{name}'s" if name else 'Your',
-            'birthdate': birthdate.strftime('%B %d, %Y'),
-            'natal_planets': natal_planets,
-            'transit_planets': transit_planets,
+        session.permanent = True
+        session['remembered_chart'] = {
+            'name': name, 'year': year, 'month': month, 'day': day,
+            'hour': hour, 'minute': minute, 'city': city, 'country': country,
         }
+    else:
+        saved = session.get('remembered_chart')
+        if saved:
+            label_name = f"{saved['name']}'s" if saved.get('name') else 'Your'
+            label_date = dt.datetime(saved['year'], saved['month'], saved['day']).strftime('%B %d, %Y')
+            remembered = {'label': f"{label_name} chart ({label_date})", **saved}
 
     return render_template('index.html',
                            planets=sky_planets,
@@ -159,33 +205,34 @@ def index():
                            phase_emoji=phase_emoji,
                            birth_chart=birth_chart,
                            form_values=form_values,
+                           remembered=remembered,
                            active='chart')
 
 
-@app.route('/planets')
-def planets_reference():
-    rows = (
-        zodiacs[['planet', 'planetInfo']]
-        .drop_duplicates(subset='planet')
-        .set_index('planet')['planetInfo']
-        .to_dict()
-    )
-    ordered = [{'label': name.capitalize(), 'desc': rows.get(name.capitalize(), '')} for name in PLANET_NAMES]
-    return render_template('planets.html', items=ordered, active='planets')
+@app.route('/forget-chart', methods=['POST'])
+def forget_chart():
+    session.pop('remembered_chart', None)
+    return redirect(url_for('index'))
 
 
-@app.route('/signs')
-def signs_reference():
-    rows = zodiacs[['zodiac', 'zodiacInfo']].drop_duplicates(subset='zodiac').to_dict('records')
-    items = [{'label': r['zodiac'], 'desc': r['zodiacInfo']} for r in rows]
-    return render_template('signs.html', items=items, active='signs')
-
-
-@app.route('/houses')
-def houses_reference():
-    rows = zodiacs[['houseNo', 'houseInfo']].drop_duplicates(subset='houseNo').sort_values('houseNo').to_dict('records')
-    items = [{'label': f"{HOUSE_ORDINALS[int(r['houseNo']) - 1]} House", 'desc': r['houseInfo']} for r in rows]
-    return render_template('houses.html', items=items, active='houses')
+@app.route('/guide')
+def guide():
+    rows = zodiacs.to_dict('records')
+    by_element = {e: [] for e in ELEMENT_ORDER}
+    for r in rows:
+        element = SIGN_ELEMENTS.get(r['zodiac'])
+        if not element:
+            continue
+        by_element[element].append({
+            'planet':      r['planet'],
+            'planet_desc': r['planetInfo'],
+            'sign':        r['zodiac'],
+            'sign_desc':   r['zodiacInfo'],
+            'house':       HOUSE_ORDINALS[int(r['houseNo']) - 1],
+            'house_desc':  r['houseInfo'],
+        })
+    groups = [{'element': e, 'desc': ELEMENT_DESC[e], 'rulers': by_element[e]} for e in ELEMENT_ORDER]
+    return render_template('guide.html', intro=GUIDE_INTRO, groups=groups, active='guide')
 
 
 if __name__ == '__main__':

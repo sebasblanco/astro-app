@@ -9,18 +9,36 @@
   <div class="phase-badge">{{ phase_emoji }} {{ phase }}</div>
 </header>
 
-<div class="grid">
+<div class="planet-stack">
   {% for p in planets %}
-  <div class="cell" style="--color: {{ p.color }}">
-    <div class="cell-planet">{{ p.label }}</div>
-    <div class="cell-sign">{{ p.sign }}{% if p.phase %}<div class="cell-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}</div>
-    <div class="cell-desc">{{ p.planet_desc }}</div>
-    <div class="cell-zodiac">{{ p.zodiac_desc }}</div>
+  <div class="planet-row" style="--color: {{ p.color }}">
+    <div class="planet-row-left">
+      <div class="planet-name">{{ p.label }}</div>
+      <div class="planet-energy">{{ p.planet_desc }}</div>
+    </div>
+    <div class="planet-row-right">
+      <div class="planet-sign">{{ p.sign }}</div>
+      {% if p.phase %}<div class="planet-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}
+    </div>
   </div>
   {% endfor %}
 </div>
 
 <hr>
+
+{% if remembered %}
+<div class="remembered-card">
+  <form method="POST">
+    {% for f in ['name','year','month','day','hour','minute','city','country'] %}
+    <input type="hidden" name="{{ f }}" value="{{ remembered[f] }}">
+    {% endfor %}
+    <button type="submit" class="remembered-view">We remember {{ remembered.label }} — view it</button>
+  </form>
+  <form method="POST" action="/forget-chart">
+    <button type="submit" class="remembered-forget">Forget</button>
+  </form>
+</div>
+{% endif %}
 
 <div class="form-wrap">
   <div class="form-title">Your Birth Chart</div>
@@ -79,26 +97,34 @@
   <div class="columns">
     <div>
       <div class="column-label">{{ birth_chart.possessive_name }} Birth Chart</div>
-      <div class="grid narrow">
+      <div class="planet-stack narrow">
         {% for p in birth_chart.natal_planets %}
-        <div class="cell" style="--color: {{ p.color }}">
-          <div class="cell-planet">{{ p.label }}</div>
-          <div class="cell-sign">{{ p.sign }}{% if p.house %}<div class="cell-house">{{ p.house }} House</div>{% endif %}</div>
-          <div class="cell-desc">{{ p.planet_desc }}</div>
-          <div class="cell-zodiac">{{ p.zodiac_desc }}</div>
+        <div class="planet-row" style="--color: {{ p.color }}">
+          <div class="planet-row-left">
+            <div class="planet-name">{{ p.label }}</div>
+            <div class="planet-energy">{{ p.planet_desc }}</div>
+          </div>
+          <div class="planet-row-right">
+            <div class="planet-sign">{{ p.sign }}</div>
+            {% if p.house %}<div class="planet-house">{{ p.house }} House</div>{% endif %}
+          </div>
         </div>
         {% endfor %}
       </div>
     </div>
     <div>
       <div class="column-label">Today, In {{ birth_chart.possessive_name }} Houses</div>
-      <div class="grid narrow">
+      <div class="planet-stack narrow">
         {% for p in birth_chart.transit_planets %}
-        <div class="cell" style="--color: {{ p.color }}">
-          <div class="cell-planet">{{ p.label }}</div>
-          <div class="cell-sign">{{ p.sign }}{% if p.house %}<div class="cell-house">{{ p.house }} House</div>{% endif %}</div>
-          <div class="cell-desc">{{ p.planet_desc }}</div>
-          <div class="cell-zodiac">transiting now</div>
+        <div class="planet-row" style="--color: {{ p.color }}">
+          <div class="planet-row-left">
+            <div class="planet-name">{{ p.label }}</div>
+            <div class="planet-energy">{{ p.planet_desc }}</div>
+          </div>
+          <div class="planet-row-right">
+            <div class="planet-sign">{{ p.sign }}</div>
+            {% if p.house %}<div class="planet-house">{{ p.house }} House</div>{% endif %}
+          </div>
         </div>
         {% endfor %}
       </div>

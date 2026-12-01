@@ -21,18 +21,24 @@ h1 span { color: #a78bfa; }
 .date { font-size: .9rem; color: #64748b; margin-top: 6px; }
 .phase-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 4px 12px; border-radius: 999px; background: #1e1e30; border: 1px solid #2d2d4a; font-size: .78rem; color: #94a3b8; }
 
-.grid { display: grid; grid-template-columns: 1fr; gap: 24px; max-width: 520px; margin: 0 auto 64px; }
-.grid.narrow { max-width: 440px; margin: 0; }
-.cell { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 4px 10px; }
-.cell-planet { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color); display: flex; align-items: center; gap: 5px; }
-.cell-sign { font-size: .88rem; font-weight: 700; color: #f1f5f9; text-align: right; }
-.cell-house { font-size: .68rem; font-weight: 600; color: #a78bfa; text-align: right; margin-top: 2px; }
-.cell-desc { font-size: .7rem; color: #64748b; }
-.cell-zodiac { font-size: .7rem; color: #475569; line-height: 1.4; text-align: right; }
-.cell-phase { font-size: .65rem; color: #475569; text-align: right; }
-@media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+.planet-stack { display: flex; flex-direction: column; gap: 10px; max-width: 520px; margin: 0 auto 64px; }
+.planet-stack.narrow { max-width: 440px; margin: 0; }
+.planet-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #0f0f1a; border: 1px solid #1e1e30; border-left: 3px solid var(--color); border-radius: 10px; padding: 12px 16px; }
+.planet-row-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.planet-name { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #f1f5f9; }
+.planet-energy { font-size: .74rem; color: #64748b; }
+.planet-row-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.planet-sign { font-size: .92rem; font-weight: 700; color: #f1f5f9; }
+.planet-house { font-size: .68rem; font-weight: 600; color: #a78bfa; }
+.planet-phase { font-size: .68rem; color: #64748b; }
 
 hr { max-width: 860px; margin: 0 auto 48px; border: none; border-top: 1px solid #1e1e30; }
+
+.remembered-card { max-width: 520px; margin: 0 auto 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #13131f; border: 1px solid #2d2d4a; border-radius: 10px; padding: 12px 18px; }
+.remembered-view { background: none; border: none; color: #c4b5fd; font-size: .82rem; font-weight: 600; cursor: pointer; text-align: left; padding: 0; }
+.remembered-view:hover { color: #e9e3ff; }
+.remembered-forget { background: none; border: 1px solid #334155; border-radius: 7px; color: #64748b; font-size: .72rem; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+.remembered-forget:hover { color: #f87171; border-color: #f87171; }
 
 .form-wrap { max-width: 520px; margin: 0 auto; }
 .form-title { font-size: 1.3rem; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
@@ -54,21 +60,24 @@ input::placeholder { color: #334155; }
 .column-label { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; margin-bottom: 18px; }
 @media (max-width: 760px) { .columns { grid-template-columns: 1fr; gap: 48px; } }
 
-.ref-list { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.ref-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 20px; background: #0f0f1a; border: 1px solid #1e1e30; border-radius: 10px; }
-.ref-label { font-size: 1rem; font-weight: 700; color: #f1f5f9; }
-.ref-desc { font-size: .82rem; color: #94a3b8; text-align: right; }
+.intro { max-width: 640px; margin: 0 auto 48px; font-size: .92rem; line-height: 1.6; color: #94a3b8; }
 
-@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } .ref-row { flex-direction: column; gap: 4px; } .ref-desc { text-align: left; } }
+.element-group { max-width: 640px; margin: 0 auto 44px; }
+.element-title { font-size: 1.5rem; font-weight: 700; color: #f8fafc; }
+.element-desc { font-size: .82rem; color: #a78bfa; margin-top: 2px; margin-bottom: 18px; }
+.guide-row { background: #0f0f1a; border: 1px solid #1e1e30; border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+.guide-planet { font-size: 1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 8px; }
+.guide-line { font-size: .82rem; color: #94a3b8; line-height: 1.6; }
+.guide-tag { display: inline-block; min-width: 56px; margin-right: 6px; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+
+@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } .remembered-card { flex-direction: column; align-items: flex-start; } }
 </style>
 </head>
 <body>
 
 <nav class="topnav">
   <a href="/" class="{{ 'active' if active == 'chart' }}">Chart</a>
-  <a href="/planets" class="{{ 'active' if active == 'planets' }}">Planets</a>
-  <a href="/signs" class="{{ 'active' if active == 'signs' }}">Signs</a>
-  <a href="/houses" class="{{ 'active' if active == 'houses' }}">Houses</a>
+  <a href="/guide" class="{{ 'active' if active == 'guide' }}">Guide</a>
 </nav>
 
 {% block content %}{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Astro — Guide{% endblock %}
+{% block content %}
+
+<header>
+  <div class="site-label">Reference</div>
+  <h1>Guide</h1>
+</header>
+
+<p class="intro">{{ intro }}</p>
+
+{% for group in groups %}
+<section class="element-group">
+  <div class="element-title">{{ group.element }}</div>
+  <div class="element-desc">{{ group.desc }}</div>
+  {% for item in group.rulers %}
+  <div class="guide-row">
+    <div class="guide-planet">{{ item.planet }}</div>
+    <div class="guide-line"><span class="guide-tag">Energy</span>{{ item.planet_desc }}</div>
+    <div class="guide-line"><span class="guide-tag">Rules</span>{{ item.sign }} — {{ item.sign_desc }}</div>
+    <div class="guide-line"><span class="guide-tag">Governs</span>{{ item.house }} House — {{ item.house_desc }}</div>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+
+{% endblock %}
