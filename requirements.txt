@@ -1,6 +1,6 @@
 flask
 gunicorn
 pandas
-kerykeion
+kerykeion==5.12.10
 astral
 openpyxl
