@@ -1,0 +1,13 @@
+{% macro planet_row(p) %}
+<div class="planet-row" style="--color: {{ p.color }}">
+  <div class="planet-row-left">
+    <div class="planet-name">{{ p.label }}</div>
+    <div class="planet-energy">{{ p.planet_desc }}</div>
+  </div>
+  <div class="planet-row-right">
+    <div class="planet-sign">{{ p.sign }}{% if p.retrograde %} <span class="retro-badge" title="Retrograde">Rx</span>{% endif %}</div>
+    {% if p.house %}<div class="planet-house">{{ p.house }} House</div>{% endif %}
+    {% if p.phase %}<div class="planet-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}
+  </div>
+</div>
+{% endmacro %}

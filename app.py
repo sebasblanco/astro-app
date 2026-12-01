@@ -12,6 +12,8 @@ app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-insecure-key-change-in-p
 # Remembering a birth chart is the whole point of the "remembered chart" card,
 # so the session needs to actually outlive a browser-close, not just a visit.
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=365)
+app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 zodiacs = pd.read_excel(os.path.join(BASE_DIR, 'src/data/zodiacsInfo.xlsx'))
@@ -84,6 +86,17 @@ GUIDE_INTRO = (
 
 REMEMBERED_FIELDS = ['name', 'year', 'month', 'day', 'hour', 'minute', 'city', 'country']
 
+# The 5 "major" aspects kerykeion returns between the 10 tracked planets by
+# default (no minor aspects like quincunx leak through at its default
+# settings) — standard astrological meanings, not derived from the spreadsheet.
+ASPECT_DESC = {
+    'conjunction': 'Blended, intensified',
+    'opposition':  'Tension, needs balance',
+    'square':      'Friction, growth through challenge',
+    'trine':       'Easy, natural flow',
+    'sextile':     'Supportive opportunity',
+}
+
 
 def moon_phase(date):
     phase = moon.phase(date)
@@ -112,6 +125,12 @@ def house_index_for_degree(abs_pos, cusps):
     return n - 1
 
 
+def full_sign_name(abbr):
+    """kerykeion gives 3-letter sign abbreviations (e.g. 'Ari') — expand to the full name."""
+    zodiac_row = zodiacs[zodiacs['zodiac'].str.startswith(abbr[:3])]
+    return zodiac_row['zodiac'].iloc[0] if len(zodiac_row) else abbr
+
+
 def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
     """Per-planet sign + description data.
 
@@ -122,10 +141,8 @@ def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
     """
     planets = []
     for name in PLANET_NAMES:
-        planet     = getattr(subject, name)
-        sign       = planet.sign
-        zodiac_row = zodiacs[zodiacs['zodiac'].str.startswith(sign[:3])]
-        full_sign   = zodiac_row['zodiac'].iloc[0] if len(zodiac_row) else sign
+        planet      = getattr(subject, name)
+        full_sign   = full_sign_name(planet.sign)
         planet_desc = PLANET_DESC.get(name, '')
         phase_name, phase_emoji = moon_phase(date) if name == 'moon' else ('', '')
         entry = {
@@ -136,6 +153,7 @@ def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
             'color':       PLANET_COLORS[name],
             'phase':       phase_name,
             'phase_emoji': phase_emoji,
+            'retrograde':  bool(planet.retrograde),
         }
         if house_mode == 'own':
             entry['house'] = HOUSE_NAME_TO_ORDINAL.get(planet.house, '')
@@ -145,6 +163,27 @@ def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
     return planets
 
 
+def get_natal_aspects(subject):
+    """Major aspects (conjunction/opposition/square/trine/sextile) between the
+    10 tracked planets only — excludes houses/angles/lunar nodes/Chiron, which
+    kerykeion's NatalAspects also computes but aren't part of this app's chart."""
+    tracked = {name.capitalize() for name in PLANET_NAMES}
+    natal_aspects = ky.NatalAspects(subject)
+    aspects = []
+    for a in natal_aspects.relevant_aspects:
+        if a.p1_name not in tracked or a.p2_name not in tracked:
+            continue
+        aspects.append({
+            'p1':    a.p1_name,
+            'p2':    a.p2_name,
+            'type':  a.aspect.capitalize(),
+            'desc':  ASPECT_DESC.get(a.aspect, ''),
+            'orbit': round(a.orbit, 1),
+        })
+    aspects.sort(key=lambda a: a['orbit'])
+    return aspects
+
+
 def build_birth_chart(today, now, name, year, month, day, hour, minute, city, country):
     birthdate = dt.datetime(year, month, day, hour, minute)
     subject   = ky.AstrologicalSubject(name or 'Subject', year, month, day, hour, minute, city, country)
@@ -152,12 +191,16 @@ def build_birth_chart(today, now, name, year, month, day, hour, minute, city, co
     natal_planets = get_chart_data(subject, birthdate, house_mode='own')
     cusps = house_cusps(subject)
     transit_planets = get_chart_data(today, now, house_mode='natal_cusps', natal_cusps=cusps)
+    rising_sign = full_sign_name(subject.first_house.sign)
+    aspects = get_natal_aspects(subject)
 
     return {
         'possessive_name': f"{name}'s" if name else 'Your',
         'birthdate': birthdate.strftime('%B %d, %Y'),
         'natal_planets': natal_planets,
         'transit_planets': transit_planets,
+        'rising_sign': rising_sign,
+        'aspects': aspects,
     }
 
 

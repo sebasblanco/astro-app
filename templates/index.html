@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as macros %}
 {% block title %}Astro — Today's Sky{% endblock %}
 {% block content %}
 
@@ -10,18 +11,7 @@
 </header>
 
 <div class="planet-stack">
-  {% for p in planets %}
-  <div class="planet-row" style="--color: {{ p.color }}">
-    <div class="planet-row-left">
-      <div class="planet-name">{{ p.label }}</div>
-      <div class="planet-energy">{{ p.planet_desc }}</div>
-    </div>
-    <div class="planet-row-right">
-      <div class="planet-sign">{{ p.sign }}</div>
-      {% if p.phase %}<div class="planet-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}
-    </div>
-  </div>
-  {% endfor %}
+  {% for p in planets %}{{ macros.planet_row(p) }}{% endfor %}
 </div>
 
 <hr>
@@ -93,43 +83,35 @@
 {% if birth_chart %}
 <div class="results">
   <div class="results-title">{{ birth_chart.possessive_name }} Chart</div>
-  <div class="results-sub">Born {{ birth_chart.birthdate }}</div>
+  <div class="results-sub">Born {{ birth_chart.birthdate }} &middot; Rising: {{ birth_chart.rising_sign }}</div>
   <div class="columns">
     <div>
       <div class="column-label">{{ birth_chart.possessive_name }} Birth Chart</div>
       <div class="planet-stack narrow">
-        {% for p in birth_chart.natal_planets %}
-        <div class="planet-row" style="--color: {{ p.color }}">
-          <div class="planet-row-left">
-            <div class="planet-name">{{ p.label }}</div>
-            <div class="planet-energy">{{ p.planet_desc }}</div>
-          </div>
-          <div class="planet-row-right">
-            <div class="planet-sign">{{ p.sign }}</div>
-            {% if p.house %}<div class="planet-house">{{ p.house }} House</div>{% endif %}
-          </div>
-        </div>
-        {% endfor %}
+        {% for p in birth_chart.natal_planets %}{{ macros.planet_row(p) }}{% endfor %}
       </div>
     </div>
     <div>
       <div class="column-label">Today, In {{ birth_chart.possessive_name }} Houses</div>
       <div class="planet-stack narrow">
-        {% for p in birth_chart.transit_planets %}
-        <div class="planet-row" style="--color: {{ p.color }}">
-          <div class="planet-row-left">
-            <div class="planet-name">{{ p.label }}</div>
-            <div class="planet-energy">{{ p.planet_desc }}</div>
-          </div>
-          <div class="planet-row-right">
-            <div class="planet-sign">{{ p.sign }}</div>
-            {% if p.house %}<div class="planet-house">{{ p.house }} House</div>{% endif %}
-          </div>
-        </div>
-        {% endfor %}
+        {% for p in birth_chart.transit_planets %}{{ macros.planet_row(p) }}{% endfor %}
       </div>
     </div>
   </div>
+
+  {% if birth_chart.aspects %}
+  <div class="aspects-section">
+    <div class="column-label">Notable Aspects</div>
+    <div class="aspect-list">
+      {% for a in birth_chart.aspects %}
+      <div class="aspect-row">
+        <div class="aspect-pair">{{ a.p1 }} <span class="aspect-type">{{ a.type }}</span> {{ a.p2 }}</div>
+        <div class="aspect-desc">{{ a.desc }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
 </div>
 {% endif %}
 
