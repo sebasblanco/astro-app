@@ -14,7 +14,8 @@
   <div class="element-title">{{ group.element }}</div>
   <div class="element-desc">{{ group.desc }}</div>
   {% for item in group.rulers %}
-  <div class="guide-row">
+  <div class="guide-row" id="sign-{{ item.sign|lower }}">
+    {% if item.is_first_for_planet %}<span id="planet-{{ item.planet|lower }}"></span>{% endif %}
     <div class="guide-planet">{{ item.planet }}</div>
     <div class="guide-line"><span class="guide-tag">Energy</span>{{ item.planet_desc }}</div>
     <div class="guide-line"><span class="guide-tag">Rules</span>{{ item.sign }} — {{ item.sign_desc }}</div>

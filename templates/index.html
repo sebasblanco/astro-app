@@ -30,55 +30,7 @@
 </div>
 {% endif %}
 
-<div class="form-wrap">
-  <div class="form-title">Your Birth Chart</div>
-  <div class="form-sub">Enter your birth details to generate your natal chart. Name is optional.</div>
-  <form method="POST">
-    <div class="form-row full">
-      <div class="form-group">
-        <label>Name (optional)</label>
-        <input type="text" name="name" placeholder="Your name" value="{{ form_values.get('name', '') }}">
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Year</label>
-        <input type="number" name="year" placeholder="1995" min="1900" max="2025" value="{{ form_values.get('year', '') }}" required>
-      </div>
-      <div class="form-group">
-        <label>Month</label>
-        <input type="number" name="month" placeholder="6" min="1" max="12" value="{{ form_values.get('month', '') }}" required>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Day</label>
-        <input type="number" name="day" placeholder="15" min="1" max="31" value="{{ form_values.get('day', '') }}" required>
-      </div>
-      <div class="form-group">
-        <label>Hour (24h)</label>
-        <input type="number" name="hour" placeholder="14" min="0" max="23" value="{{ form_values.get('hour', 12) }}">
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Minute</label>
-        <input type="number" name="minute" placeholder="30" min="0" max="59" value="{{ form_values.get('minute', 0) }}">
-      </div>
-      <div class="form-group">
-        <label>Country Code</label>
-        <input type="text" name="country" placeholder="US" maxlength="2" value="{{ form_values.get('country', '') }}" required>
-      </div>
-    </div>
-    <div class="form-row full">
-      <div class="form-group">
-        <label>City of Birth</label>
-        <input type="text" name="city" placeholder="Miami" value="{{ form_values.get('city', '') }}" required>
-      </div>
-    </div>
-    <button class="btn" type="submit">Generate Chart</button>
-  </form>
-</div>
+{% if not birth_chart %}{{ macros.chart_form(form_values) }}{% endif %}
 
 {% if birth_chart %}
 <div class="results">
@@ -105,7 +57,7 @@
     <div class="aspect-list">
       {% for a in birth_chart.aspects %}
       <div class="aspect-row">
-        <div class="aspect-pair">{{ a.p1 }} <span class="aspect-type">{{ a.type }}</span> {{ a.p2 }}</div>
+        <div class="aspect-pair">{{ macros.silent_link('/guide#planet-' + a.p1|lower, a.p1) }} <span class="aspect-type">{{ a.type }}</span> {{ macros.silent_link('/guide#planet-' + a.p2|lower, a.p2) }}</div>
         <div class="aspect-desc">{{ a.desc }}</div>
       </div>
       {% endfor %}
@@ -114,5 +66,7 @@
   {% endif %}
 </div>
 {% endif %}
+
+{% if birth_chart %}{{ macros.chart_form(form_values) }}{% endif %}
 
 {% endblock %}

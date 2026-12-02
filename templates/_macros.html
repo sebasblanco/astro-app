@@ -1,11 +1,67 @@
+{% macro silent_link(href, text) -%}
+<a href="{{ href }}" class="silent-link">{{ text }}</a>
+{%- endmacro %}
+
+{% macro chart_form(form_values) %}
+<div class="form-wrap">
+  <div class="form-title">Your Birth Chart</div>
+  <div class="form-sub">Enter your birth details to generate your natal chart. Name is optional.</div>
+  <form method="POST">
+    <div class="form-row full">
+      <div class="form-group">
+        <label>Name (optional)</label>
+        <input type="text" name="name" placeholder="Your name" value="{{ form_values.get('name', '') }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Year</label>
+        <input type="number" name="year" placeholder="1995" min="1900" max="2025" value="{{ form_values.get('year', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label>Month</label>
+        <input type="number" name="month" placeholder="6" min="1" max="12" value="{{ form_values.get('month', '') }}" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Day</label>
+        <input type="number" name="day" placeholder="15" min="1" max="31" value="{{ form_values.get('day', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label>Hour (24h)</label>
+        <input type="number" name="hour" placeholder="14" min="0" max="23" value="{{ form_values.get('hour', 12) }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Minute</label>
+        <input type="number" name="minute" placeholder="30" min="0" max="59" value="{{ form_values.get('minute', 0) }}">
+      </div>
+      <div class="form-group">
+        <label>Country Code</label>
+        <input type="text" name="country" placeholder="US" maxlength="2" value="{{ form_values.get('country', '') }}" required>
+      </div>
+    </div>
+    <div class="form-row full">
+      <div class="form-group">
+        <label>City of Birth</label>
+        <input type="text" name="city" placeholder="Miami" value="{{ form_values.get('city', '') }}" required>
+      </div>
+    </div>
+    <button class="btn" type="submit">Generate Chart</button>
+  </form>
+</div>
+{% endmacro %}
+
 {% macro planet_row(p) %}
 <div class="planet-row" style="--color: {{ p.color }}">
   <div class="planet-row-left">
-    <div class="planet-name">{{ p.label }}</div>
+    <div class="planet-name">{{ silent_link('/guide#planet-' + p.key, p.label) }}</div>
     <div class="planet-energy">{{ p.planet_desc }}</div>
   </div>
   <div class="planet-row-right">
-    <div class="planet-sign">{{ p.sign }}{% if p.retrograde %} <span class="retro-badge" title="Retrograde">Rx</span>{% endif %}</div>
+    <div class="planet-sign">{{ silent_link('/guide#sign-' + p.sign|lower, p.sign) }}{% if p.retrograde %} <span class="retro-badge" title="Retrograde">Rx</span>{% endif %}</div>
     {% if p.house %}<div class="planet-house">{{ p.house }} House</div>{% endif %}
     {% if p.phase %}<div class="planet-phase">{{ p.phase_emoji }} {{ p.phase }}</div>{% endif %}
   </div>

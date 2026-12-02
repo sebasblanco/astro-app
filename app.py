@@ -262,10 +262,15 @@ def forget_chart():
 def guide():
     rows = zodiacs.to_dict('records')
     by_element = {e: [] for e in ELEMENT_ORDER}
+    seen_planets = set()
     for r in rows:
         element = SIGN_ELEMENTS.get(r['zodiac'])
         if not element:
             continue
+        # Mercury and Venus each rule two signs, so each shows up in two rows —
+        # only the first occurrence gets the #planet-x anchor (an id can't repeat).
+        is_first_for_planet = r['planet'] not in seen_planets
+        seen_planets.add(r['planet'])
         by_element[element].append({
             'planet':      r['planet'],
             'planet_desc': r['planetInfo'],
@@ -273,6 +278,7 @@ def guide():
             'sign_desc':   r['zodiacInfo'],
             'house':       HOUSE_ORDINALS[int(r['houseNo']) - 1],
             'house_desc':  r['houseInfo'],
+            'is_first_for_planet': is_first_for_planet,
         })
     groups = [{'element': e, 'desc': ELEMENT_DESC[e], 'rulers': by_element[e]} for e in ELEMENT_ORDER]
     return render_template('guide.html', intro=GUIDE_INTRO, groups=groups, active='guide')
