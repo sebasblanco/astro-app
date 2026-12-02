@@ -66,9 +66,9 @@
   {% endfor %}
   {% for p in wheel.planets %}
   <a href="/guide#planet-{{ p.key }}">
-    <circle cx="{{ p.x }}" cy="{{ p.y }}" r="7" fill="{{ p.color }}" class="wheel-dot">
-      <title>{{ p.label }}: {{ p.sign }}{% if p.retrograde %} (Retrograde){% endif %}</title>
-    </circle>
+    <text x="{{ p.x }}" y="{{ p.y }}" fill="{{ p.color }}" class="wheel-planet-label" text-anchor="middle" dominant-baseline="middle">
+      <title>{{ p.label }}: {{ p.sign }}{% if p.retrograde %} (Retrograde){% endif %}</title>{{ p.label[:2] }}
+    </text>
   </a>
   {% endfor %}
 </svg>
