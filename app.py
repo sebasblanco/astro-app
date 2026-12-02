@@ -154,6 +154,7 @@ def get_chart_data(subject, date, house_mode=None, natal_cusps=None):
             'phase':       phase_name,
             'phase_emoji': phase_emoji,
             'retrograde':  bool(planet.retrograde),
+            'abs_pos':     planet.abs_pos,
         }
         if house_mode == 'own':
             entry['house'] = HOUSE_NAME_TO_ORDINAL.get(planet.house, '')
@@ -184,6 +185,58 @@ def get_natal_aspects(subject):
     return aspects
 
 
+# Fixed 3-letter abbreviations in zodiac order, used only for the wheel's
+# outer ring labels (the full names are already used everywhere else).
+ZODIAC_ORDER = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+                'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces']
+
+WHEEL_CENTER = 200
+WHEEL_PLANET_RADIUS = 115
+WHEEL_RING_INNER = 150
+WHEEL_RING_OUTER = 180
+WHEEL_LABEL_RADIUS = 165
+
+
+def polar_xy(angle_deg, radius, center=WHEEL_CENTER):
+    """0 deg = Aries at 12 o'clock, increasing clockwise (how a clock face reads) —
+    there's no natal ascendant for the sky-only wheel, so this picks the most
+    legible convention rather than the natal-chart one (ascendant on the left)."""
+    import math
+    theta = math.radians(angle_deg - 90)
+    return center + radius * math.cos(theta), center + radius * math.sin(theta)
+
+
+def build_wheel(planets):
+    """Adds wheel (x, y) screen coordinates to each planet, plus the 12 fixed
+    sign-ring label positions. Takes a get_chart_data() list (each entry
+    already has abs_pos)."""
+    wheel_planets = []
+    for p in planets:
+        x, y = polar_xy(p['abs_pos'], WHEEL_PLANET_RADIUS)
+        wheel_planets.append({**p, 'x': round(x, 1), 'y': round(y, 1)})
+
+    signs = []
+    for i, name in enumerate(ZODIAC_ORDER):
+        mid_angle = i * 30 + 15
+        x, y = polar_xy(mid_angle, WHEEL_LABEL_RADIUS)
+        signs.append({'label': name[:3].upper(), 'x': round(x, 1), 'y': round(y, 1)})
+
+    dividers = []
+    for i in range(12):
+        angle = i * 30
+        x1, y1 = polar_xy(angle, WHEEL_RING_INNER)
+        x2, y2 = polar_xy(angle, WHEEL_RING_OUTER)
+        dividers.append({'x1': round(x1, 1), 'y1': round(y1, 1), 'x2': round(x2, 1), 'y2': round(y2, 1)})
+
+    return {
+        'planets': wheel_planets,
+        'signs': signs,
+        'dividers': dividers,
+        'cx': WHEEL_CENTER, 'cy': WHEEL_CENTER,
+        'r_outer': WHEEL_RING_OUTER, 'r_inner': WHEEL_RING_INNER,
+    }
+
+
 def build_birth_chart(today, now, name, year, month, day, hour, minute, city, country):
     birthdate = dt.datetime(year, month, day, hour, minute)
     subject   = ky.AstrologicalSubject(name or 'Subject', year, month, day, hour, minute, city, country)
@@ -211,6 +264,7 @@ def index():
                                     now.hour, now.minute, 'Miami', 'US')
     sky_planets        = get_chart_data(today, now)
     phase, phase_emoji = moon_phase(now)
+    wheel              = build_wheel(sky_planets)
 
     birth_chart = None
     form_values = {}
@@ -243,6 +297,7 @@ def index():
 
     return render_template('index.html',
                            planets=sky_planets,
+                           wheel=wheel,
                            date=now.strftime('%A, %B %d %Y'),
                            phase=phase,
                            phase_emoji=phase_emoji,

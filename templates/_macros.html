@@ -54,6 +54,39 @@
 </div>
 {% endmacro %}
 
+{% macro wheel_svg(wheel) %}
+<svg viewBox="0 0 400 400" class="wheel-svg" role="img" aria-label="Today's planetary positions">
+  <circle cx="{{ wheel.cx }}" cy="{{ wheel.cy }}" r="{{ wheel.r_outer }}" class="wheel-ring-outer" />
+  <circle cx="{{ wheel.cx }}" cy="{{ wheel.cy }}" r="{{ wheel.r_inner }}" class="wheel-ring-inner" />
+  {% for d in wheel.dividers %}
+  <line x1="{{ d.x1 }}" y1="{{ d.y1 }}" x2="{{ d.x2 }}" y2="{{ d.y2 }}" class="wheel-divider" />
+  {% endfor %}
+  {% for s in wheel.signs %}
+  <text x="{{ s.x }}" y="{{ s.y }}" class="wheel-sign-label" text-anchor="middle" dominant-baseline="middle">{{ s.label }}</text>
+  {% endfor %}
+  {% for p in wheel.planets %}
+  <a href="/guide#planet-{{ p.key }}">
+    <circle cx="{{ p.x }}" cy="{{ p.y }}" r="7" fill="{{ p.color }}" class="wheel-dot">
+      <title>{{ p.label }}: {{ p.sign }}{% if p.retrograde %} (Retrograde){% endif %}</title>
+    </circle>
+  </a>
+  {% endfor %}
+</svg>
+{% endmacro %}
+
+{% macro planet_legend(planets) %}
+<div class="legend">
+  {% for p in planets %}
+  <span class="legend-chip">
+    <span class="legend-dot" style="background: {{ p.color }}"></span>
+    {{ silent_link('/guide#planet-' + p.key, p.label) }}
+    {{ silent_link('/guide#sign-' + p.sign|lower, p.sign) }}
+    {% if p.retrograde %}<span class="retro-badge" title="Retrograde">Rx</span>{% endif %}
+  </span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
 {% macro planet_row(p) %}
 <div class="planet-row" style="--color: {{ p.color }}">
   <div class="planet-row-left">

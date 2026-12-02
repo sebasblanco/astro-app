@@ -10,8 +10,9 @@
   <div class="phase-badge">{{ phase_emoji }} {{ phase }}</div>
 </header>
 
-<div class="planet-stack">
-  {% for p in planets %}{{ macros.planet_row(p) }}{% endfor %}
+<div class="wheel-wrap">
+  {{ macros.wheel_svg(wheel) }}
+  {{ macros.planet_legend(planets) }}
 </div>
 
 <hr>
